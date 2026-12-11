@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minecraft: Probability Adventure</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#6ec1ff;--bg2:#4a8f3a;--ac:#5dbb3f;--pn:rgba(20,20,20,.78)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:'Press Start 2P',ui-monospace,Menlo,monospace;color:#fff;font-size:11px;line-height:1.7}
+body{background:linear-gradient(var(--bg1),var(--bg2));background-attachment:fixed;transition:background .6s}
+body.w1{--bg1:#5a0d05;--bg2:#2b0503;--ac:#e0531e}
+body.w2{--bg1:#0d0a1f;--bg2:#3b1a5c;--ac:#b06be0}
+body.w3{--bg1:#bfeaff;--bg2:#f5b8d0;--ac:#3fb0c9}
+#app{max-width:980px;margin:0 auto;padding:10px 10px 40px}
+.pn{background:var(--pn);border:4px solid #000;box-shadow:inset -4px -4px 0 #0008,inset 4px 4px 0 #fff3;padding:14px;margin:10px 0}
+h1,h2,h3{margin:.3em 0;line-height:1.4}h1{font-size:clamp(16px,4.5vw,32px);text-shadow:4px 4px 0 #000}h2{font-size:15px}h3{font-size:12px;color:#ffe15a}
+.btn{font:inherit;font-size:11px;color:#fff;background:var(--ac);border:4px solid #000;box-shadow:inset -4px -4px 0 #0006,inset 4px 4px 0 #fff4;padding:12px 14px;cursor:pointer;min-height:44px;margin:4px 4px 4px 0}
+.btn:active{transform:translateY(2px)}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.g{background:#666}
+input,textarea{font:inherit;font-size:11px;width:100%;padding:12px;background:#222;color:#fff;border:4px solid #000;margin:6px 0;min-height:44px}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:5;padding:8px}
+.hud .grow{flex:1;min-width:140px}
+.bar{height:14px;background:#000;border:2px solid #000;margin-top:4px}.bar i{display:block;height:100%;background:#7CFC00;transition:width .5s}
+svg.px{image-rendering:pixelated;width:48px;height:48px}svg.big{width:128px;height:128px}
+.bob{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-8px)}}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.world{cursor:pointer;text-align:center;border:4px solid #000;padding:14px;box-shadow:inset -4px -4px 0 #0006,inset 4px 4px 0 #fff4}
+.world.lock{filter:grayscale(1) brightness(.5);cursor:not-allowed}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;background:#3a3a3a}.opt.sel{background:#2a6fd6}.opt.ok{background:#2e8b2e}.opt.bad{background:#a82020}
+.fb{border-left:8px solid #ffe15a;padding:8px 12px;background:#0006;margin-top:8px}
+.tag{display:inline-block;padding:3px 8px;border:2px solid #000;background:#444;margin-right:6px}.Easy{background:#2e8b2e}.Medium{background:#c98a00}.Hard{background:#a82020}
+.blk{display:inline-block;width:26px;height:26px;border:3px solid #0008;margin:2px;box-shadow:inset -3px -3px 0 #0005,inset 3px 3px 0 #fff4}
+table{border-collapse:collapse;width:100%}td,th{border:3px solid #000;padding:6px;font-size:10px;vertical-align:top}th{background:#0008}
+.f{font-size:14px;background:#000;padding:8px;display:block;margin:8px 0;overflow-x:auto;color:#7CFC00}
+.badge{display:inline-block;margin:3px;padding:6px 8px;background:#0008;border:2px solid #000}.badge.off{opacity:.3}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#222;border:4px solid #ffe15a;padding:12px;z-index:20;max-width:90%;animation:tt 3s forwards}
+@keyframes tt{0%,85%{opacity:1}100%{opacity:0}}
+@media(min-width:760px){.q2{display:grid;grid-template-columns:1fr 1fr;gap:14px}body{font-size:12px}}
+@media(max-height:480px) and (orientation:landscape){.q2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hud{position:static}}
+@media print{body{background:#fff!important;color:#000}.hud,.btn,.noprint{display:none!important}.pn{background:#fff;color:#000;box-shadow:none;border:2px solid #000}h3{color:#000}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const W=[{n:'Overworld',e:'🌳',t:'Faktorial',c:'#5dbb3f'},{n:'Nether',e:'🔥',t:'Aturan Pengisian Tempat',c:'#e0531e'},{n:'The End',e:'🐉',t:'Permutasi',c:'#b06be0'},{n:'Seasonal Biomes',e:'❄️🌸',t:'Kombinasi',c:'#3fb0c9'}];
+const S={name:'',cls:'',xp:0,em:0,ok:0,no:0,done:[0,0,0,0],boss:0,ach:{},w:0,mode:'',qi:0,pick:null,chk:0,ref:['','','','',''],learn:0};
+const ACH={beg:['Math Beginner','🌱'],0:['Factorial Master','🧮'],1:['Nether Explorer','🔥'],2:['Permutation Expert','🐉'],3:['Combination Champion','🌸'],leg:['Probability Legend','👑']};
+const XPV={Easy:10,Medium:20,Hard:30};
+// Q: [difficulty, text, options, answerIndex, explanation]
+const Q=[[
+['Easy','Berapakah nilai <b>5!</b>?',['60','120','24','720'],1,'5! = 5×4×3×2×1 = 120.'],
+['Easy','Berapakah nilai <b>0!</b>?',['0','1','Tidak terdefinisi','10'],1,'Menurut definisi, 0! = 1 agar rumus permutasi dan kombinasi tetap berlaku.'],
+['Easy','Steve punya 4 blok berbeda warna dan menyusunnya dalam satu baris. Ada berapa susunan?',['4','16','24','12'],2,'Susunan 4 objek berbeda = 4! = 4×3×2×1 = 24.'],
+['Medium','Hitung <b>6! ÷ 4!</b>.',['30','12','720','24'],0,'6!/4! = (6×5×4!)/4! = 6×5 = 30.'],
+['Medium','Hitung <b>8! ÷ (6!·2!)</b>.',['56','28','14','21'],1,'8!/(6!·2!) = (8×7)/2 = 28.'],
+['Hard','Jika <b>(n+1)! ÷ (n−1)! = 12</b>, nilai n adalah …',['2','3','4','5'],1,'(n+1)!/(n−1)! = (n+1)·n = 12 → n²+n−12=0 → (n+4)(n−3)=0, n positif: n = 3.']
+],[
+['Easy','Ada 3 skin dan 4 pedang berbeda. Berapa cara memilih satu skin dan satu pedang?',['7','12','24','10'],1,'Aturan perkalian: 3 × 4 = 12.'],
+['Easy','Kode portal terdiri dari 3 digit (0–9), digit boleh berulang. Berapa banyak kode?',['720','1000','900','30'],1,'10 × 10 × 10 = 1000.'],
+['Medium','Kode portal 3 digit (0–9) dengan semua digit berbeda (boleh diawali 0). Berapa banyak kode?',['720','1000','504','810'],0,'Pilihan: 10 × 9 × 8 = 720.'],
+['Medium','Berapa bilangan 3 angka berbeda yang dapat dibentuk dari angka {1,2,3,4,5}?',['125','60','30','15'],1,'5 × 4 × 3 = 60.'],
+['Hard','Berapa bilangan <b>genap</b> 3 angka berbeda dari {1,2,3,4,5}?',['24','36','30','18'],0,'Isi satuan dahulu: genap (2 atau 4) = 2 cara; ratusan 4 cara; puluhan 3 cara. 2×4×3 = 24.']
+],[
+['Easy','Hitung <b>P(5,2)</b>.',['10','20','25','120'],1,'P(5,2) = 5!/3! = 5×4 = 20.'],
+['Medium','Berapa susunan huruf pada kata <b>STEVE</b>?',['120','60','30','24'],1,'Ada 5 huruf dengan E dua kali: 5!/2! = 60.'],
+['Medium','Dari 7 pemain dipilih ketua, wakil, dan sekretaris. Berapa cara?',['35','210','343','42'],1,'Urutan/jabatan diperhatikan: P(7,3) = 7×6×5 = 210.'],
+['Hard','Lima pemain duduk melingkar mengelilingi api unggun. Berapa susunan berbeda?',['120','24','12','60'],1,'Permutasi siklis: (n−1)! = 4! = 24.'],
+['Hard','Berapa susunan huruf pada kata <b>CREEPER</b>?',['420','840','2520','210'],0,'7 huruf: E ada 3, R ada 2. 7!/(3!·2!) = 5040/12 = 420.']
+],[
+['Easy','Hitung <b>C(5,2)</b>.',['10','20','5','25'],0,'C(5,2) = 5!/(2!·3!) = 10.'],
+['Easy','Berapa cara memilih 3 item dari 8 item berbeda untuk inventory?',['56','336','24','28'],0,'Urutan tidak penting: C(8,3) = 56.'],
+['Medium','Memilih 4 tanaman dari 10 jenis untuk satu petak (tanpa memperhatikan urutan) termasuk …',['Permutasi','Kombinasi','Faktorial','Permutasi siklis'],1,'Urutan tidak diperhatikan, jadi kombinasi: C(10,4) = 210.'],
+['Medium','Jika <b>C(n,2) = 21</b>, nilai n adalah …',['6','7','8','9'],1,'n(n−1)/2 = 21 → n(n−1) = 42 → n = 7.'],
+['Hard','Dari 6 putra dan 4 putri dibentuk tim: 2 putra dan 2 putri. Berapa cara?',['90','45','180','210'],0,'C(6,2)×C(4,2) = 15 × 6 = 90.']
+]];
+const BOSS=[
+['Medium','Dari 10 pemain dipilih ketua dan wakil ketua. Berapa cara?',['45','90','100','20'],1,'Jabatan dibedakan → permutasi P(10,2) = 90.'],
+['Medium','Dari 7 pemain dipilih 3 untuk tim penjaga (tanpa jabatan). Berapa cara?',['210','35','21','343'],1,'Kombinasi C(7,3) = 35.'],
+['Hard','Dari 5 pria dan 4 wanita dibentuk tim 3 orang dengan <b>minimal 1 wanita</b>. Berapa cara?',['74','84','64','70'],0,'Total C(9,3)=84, dikurangi tanpa wanita C(5,3)=10 → 74.']];
+const blocks=(n,c)=>Array.from({length:n},()=>`<span class="blk" style="background:${c}"></span>`).join('');
+const L=[[
+`<h3>Apa itu faktorial?</h3><p>Faktorial dari n (ditulis n!) adalah hasil kali semua bilangan bulat positif dari 1 sampai n.</p><span class="f">n! = n × (n−1) × (n−2) × … × 2 × 1<br>0! = 1</span><p>Contoh: 4! = 4×3×2×1 = 24</p>`,
+`<h3>Faktorial dan susunan objek</h3><p>Bila ada 3 blok berbeda:</p>${blocks(1,'#5dbb3f')}${blocks(1,'#8b5a2b')}${blocks(1,'#999')}<p>Posisi 1 ada 3 pilihan, posisi 2 ada 2, posisi 3 ada 1. Total 3! = 6 susunan.</p><h3>Contoh soal</h3><p>Berapa nilai 7!/5!? <br>Pembahasan: 7!/5! = (7×6×5!)/5! = 7×6 = <b>42</b>.</p>`],
+[`<h3>Aturan perkalian (pengisian tempat)</h3><p>Jika tempat pertama dapat diisi dengan <b>a</b> cara, tempat kedua <b>b</b> cara, dan seterusnya, maka total cara = a × b × c × …</p><span class="f">Total = n₁ × n₂ × n₃ × …</span>`,
+`<h3>Langkah menyelesaikan</h3><p>1) Tentukan jumlah tempat. 2) Hitung pilihan tiap tempat (perhatikan syarat dan pengulangan). 3) Kalikan. Jika ada syarat khusus (misal genap), isi tempat bersyarat lebih dulu.</p><h3>Contoh</h3><p>3 skin × 2 senjata × 4 kode karakter = 24 kombinasi pilihan.</p>`],
+[`<h3>Permutasi: urutan penting</h3><p>Permutasi r unsur dari n unsur berbeda:</p><span class="f">P(n,r) = n! / (n−r)!</span><p>Contoh: P(4,2) = 4!/2! = 12 cara memilih ketua dan wakil dari 4 orang.</p>`,
+`<h3>Permutasi khusus</h3><span class="f">Unsur sama: n!/(k₁!·k₂!·…)<br>Siklis: (n−1)!</span><p>Contoh: huruf "BEE" → 3!/2! = 3 susunan: BEE, EBE, EEB.</p>`],
+[`<h3>Kombinasi: urutan tidak penting</h3><span class="f">C(n,r) = n! / (r!·(n−r)!)</span><p>Contoh: memilih 2 tanaman dari 5 jenis → C(5,2) = 10.</p>`,
+`<h3>Permutasi vs Kombinasi</h3><table><tr><th></th><th>Permutasi</th><th>Kombinasi</th></tr><tr><td>Urutan</td><td>Penting</td><td>Tidak penting</td></tr><tr><td>Rumus</td><td>n!/(n−r)!</td><td>n!/(r!(n−r)!)</td></tr><tr><td>Contoh</td><td>Ketua &amp; wakil</td><td>Anggota tim</td></tr><tr><td>Hubungan</td><td colspan="2">P(n,r) = C(n,r) × r!</td></tr></table>`]];
+// audio
+let AC,mOn=true,vol=.5,mt=null,step=0;
+const MU=[{s:[0,2,4,7,9,7,4,2],t:300,r:261.6,w:'triangle'},{s:[0,1,3,0,6,3,1,-2],t:420,r:130.8,w:'sawtooth'},{s:[0,7,3,10,5,12,8,3],t:560,r:196,w:'sine'},{s:[0,4,7,12,9,7,4,12],t:240,r:293.7,w:'square'}];
+function tone(f,d,w='square',g=.2){if(!AC||!mOn&&w!='sfx')return;const o=AC.createOscillator(),a=AC.createGain();o.type=w=='sfx'?'square':w;o.frequency.value=f;a.gain.value=g*vol;a.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(a);a.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function sfx(k){if(!AC)return;const m={click:[500],ok:[523,659,784],bad:[200,150],xp:[880,1175],quest:[523,659,784,1046],unlock:[392,523,659,784,1046],ach:[784,988,1175,1568]}[k];m.forEach((f,i)=>setTimeout(()=>tone(f,.15,'sfx',.3),i*100))}
+function music(w){clearInterval(mt);const m=MU[w];if(!AC||!mOn)return;mt=setInterval(()=>{const n=m.s[step++%8];tone(m.r*Math.pow(2,n/12),m.t/1000*1.6,m.w,.12)},m.t)}
+function setTheme(w){document.body.className=w===null?'':'w'+w}
+// ui
+const PAL=['','#4a2f1b','#c68a64','#fff','#3b4bd8','#8a4b3a'],MAP='1111111111111111122222212223422432222222222252222222222222222222'.slice(0,64);
+const MAPS=['11111111','11111111','12222221','23422432','22222222','22255222','22222222','22222222'];
+function head(c='big bob'){let r='';MAPS.forEach((row,y)=>[...row].forEach((v,x)=>r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${PAL[v]}"/>`));return `<svg class="px ${c}" viewBox="0 0 8 8">${r}</svg>`}
+function toast(t){const d=document.createElement('div');d.className='toast';d.innerHTML=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
+function give(k){if(S.ach[k])return;S.ach[k]=1;sfx('ach');toast(`${ACH[k][1]} Achievement unlocked: <b>${ACH[k][0]}</b>`)}
+const lvl=()=>Math.floor(S.xp/100)+1;
+function hud(){return `<div class="pn hud">${head('')}<div class="grow">${S.name} · ${S.cls}<br>LV ${lvl()} · ${S.xp} XP · 💎 ${S.em}<div class="bar"><i style="width:${S.xp%100}%"></i></div></div><button class="btn" onclick="tgl()">${mOn?'🔊':'🔇'}</button><input aria-label="Volume" type="range" min="0" max="1" step=".1" value="${vol}" style="width:90px;min-height:30px" oninput="vol=+this.value"><button class="btn g" onclick="go('map')">🗺️ Peta</button></div>`}
+function tgl(){mOn=!mOn;if(!mOn)clearInterval(mt);else music(S.w);go(cur)}
+let cur='intro';
+function go(s){cur=s;sfx('click');if(!AC&&s!='intro'){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+ if(s=='map'||s=='refl'||s=='final'||s=='lo'||s=='intro'){setTheme(null);if(s=='map')music(0)}
+ ({intro,map,lo,learn,quest,done,refl,final})[s]();window.scrollTo(0,0)}
+function intro(){app.innerHTML=`<div class="pn" style="text-align:center"><h1>⛏️ MINECRAFT:<br>PROBABILITY ADVENTURE</h1>${head()}<p>Jelajahi 4 dunia dan kalahkan Ender Dragon dengan Peluang &amp; Kombinatorika!</p>
+<input id="nm" placeholder="Nama pemain" maxlength="20"><input id="kl" placeholder="Kelas (mis. XII IPA 1)" maxlength="12">
+<button class="btn" onclick="start()">▶ START ADVENTURE</button><button class="btn g" onclick="go('lo')">🎯 Learning Objectives</button><div id="lb"></div></div>`;
+ try{const l=JSON.parse(localStorage.getItem('mpa')||'[]');if(l.length)$('#lb').innerHTML='<h3>🏆 Leaderboard Lokal</h3>'+l.sort((a,b)=>b.xp-a.xp).slice(0,5).map(x=>`<div>${x.n} (${x.c}) – ${x.xp} XP</div>`).join('')}catch(e){}}
+function start(){const n=$('#nm').value.trim(),k=$('#kl').value.trim();if(!n||!k){toast('Isi nama dan kelas dulu, ya!');return}S.name=n;S.cls=k;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}sfx('unlock');go('map')}
+function lo(){app.innerHTML=`<div class="pn"><h2>🎯 Learning Objectives</h2><p>Setelah bermain, kamu mampu:</p><ol><li>Memahami dan menghitung faktorial.</li><li>Menggunakan aturan pengisian tempat.</li><li>Memahami dan menghitung permutasi.</li><li>Memahami dan menghitung kombinasi.</li><li>Membedakan permutasi dan kombinasi.</li><li>Menerapkan peluang dan kombinatorika dalam kehidupan sehari-hari.</li></ol><button class="btn" onclick="go(S.name?'map':'intro')">Kembali</button></div>`}
+function map(){const all=S.done.every(x=>x);app.innerHTML=hud()+`<div class="pn"><h2>Welcome, ${S.name}!</h2><p>Pilih dunia. Selesaikan dunia berurutan untuk membuka dunia berikutnya.</p></div><div class="map">`+W.map((w,i)=>{const lk=i>0&&!S.done[i-1];return `<div class="world pn ${lk?'lock':''}" style="background:${w.c}66" onclick="${lk?"toast('🔒 Selesaikan dunia sebelumnya')":`openW(${i})`}"><div style="font-size:34px">${lk?'🔒':w.e}</div><h3>World ${i+1}: ${w.n}</h3><p>${w.t}</p>${S.done[i]?'✅ Selesai':''}</div>`}).join('')+`</div><div class="pn"><h3>🐉 Boss Challenge</h3><button class="btn" ${all?'':'disabled'} onclick="S.w=2;setTheme(2);music(2);S.mode='boss';S.qi=0;S.pick=null;S.chk=0;go('quest')">Lawan Ender Dragon</button>${S.boss?'<button class="btn" onclick="go(\'refl\')">📝 Refleksi</button>':''}</div><div class="pn"><h3>Achievements</h3>`+Object.keys(ACH).map(k=>`<span class="badge ${S.ach[k]?'':'off'}">${ACH[k][1]} ${ACH[k][0]}</span>`).join('')+'</div>'}
+function openW(i){S.w=i;S.learn=0;S.mode='w';S.qi=0;S.pick=null;S.chk=0;setTheme(i);music(i);app.innerHTML=hud()+`<div class="pn"><h2>${W[i].e} World ${i+1}: ${W[i].n}</h2><p>Materi: ${W[i].t}</p><button class="btn" onclick="go('learn')">📖 Knowledge Center</button><button class="btn" onclick="go('quest')">⚔️ Mulai Misi</button></div>`}
+function learn(){const p=L[S.w],i=S.learn;app.innerHTML=hud()+`<div class="pn"><h2>📖 ${W[S.w].t} (${i+1}/${p.length})</h2>${p[i]}<button class="btn g" ${i?'':'disabled'} onclick="S.learn--;learn()">◀ Previous</button><button class="btn" onclick="${i<p.length-1?'S.learn++;learn()':"go('quest')"}">${i<p.length-1?'Next ▶':'Mulai Misi ⚔️'}</button></div>`}
+function quest(){const list=S.mode=='boss'?BOSS:Q[S.w],q=list[S.qi];
+ app.innerHTML=hud()+`<div class="pn"><span class="tag ${q[0]}">${q[0]}</span><span class="tag">${S.mode=='boss'?'🐉 BOSS':'Misi'} ${S.qi+1}/${list.length}</span><span class="tag">+${XPV[q[0]]*(S.mode=='boss'?2:1)} XP</span><div class="q2"><div><h2 style="line-height:1.8">${q[1]}</h2></div><div>`+q[2].map((o,i)=>`<button class="btn opt ${S.chk?(i==q[3]?'ok':i==S.pick?'bad':''):(S.pick==i?'sel':'')}" ${S.chk?'disabled':''} onclick="S.pick=${i};sfx('click');quest()">${String.fromCharCode(65+i)}. ${o}</button>`).join('')+`</div></div>`+(S.chk?`<div class="fb">${S.pick==q[3]?'✅ Benar!':'❌ Belum tepat.'} ${q[4]}</div><button class="btn" onclick="nextQ()">${S.qi<list.length-1?'Lanjut ▶':'Selesai 🏁'}</button>`:`<button class="btn" ${S.pick===null?'disabled':''} onclick="submitA()">Submit Answer</button>`)+'</div>'}
+function submitA(){const list=S.mode=='boss'?BOSS:Q[S.w],q=list[S.qi];S.chk=1;if(S.pick==q[3]){const x=XPV[q[0]]*(S.mode=='boss'?2:1);S.xp+=x;S.em+=x/5;S.ok++;sfx('ok');setTimeout(()=>sfx('xp'),400);give('beg')}else{S.no++;sfx('bad')}quest()}
+function nextQ(){const list=S.mode=='boss'?BOSS:Q[S.w];S.pick=null;S.chk=0;if(S.qi<list.length-1){S.qi++;quest();return}
+ if(S.mode=='boss'){S.boss=1;give('leg');S.xp+=100;S.em+=50}else{S.done[S.w]=1;give(S.w);S.xp+=50;S.em+=20}sfx('quest');go('done')}
+function done(){const b=S.mode=='boss';app.innerHTML=hud()+`<div class="pn" style="text-align:center"><h1>${b?'🐉 Ender Dragon Kalah!':'🎉 Quest Complete!'}</h1><p>Bonus: +${b?100:50} XP, 💎 +${b?50:20}</p>${!b&&S.w<3?'<p>🔓 Dunia berikutnya terbuka!</p>':''}${!b?'':''}<button class="btn" onclick="go('${b?'refl':'map'}')">${b?'Lanjut ke Refleksi 📝':'Kembali ke Peta 🗺️'}</button></div>`;if(!b&&S.w<3)setTimeout(()=>sfx('unlock'),500)}
+const RQ=['Materi apa yang paling mudah dipahami?','Materi apa yang paling sulit dipahami?','Apa perbedaan permutasi dan kombinasi menurutmu?','Bagaimana pengalamanmu belajar matematika melalui game ini?','Seberapa percaya diri kamu memahami materi setelah bermain? (1–10, jelaskan)'];
+function refl(){app.innerHTML=hud()+`<div class="pn"><h2>📝 Reflection</h2>`+RQ.map((q,i)=>`<label>${i+1}. ${q}</label><textarea rows="3" oninput="S.ref[${i}]=this.value">${S.ref[i]}</textarea>`).join('')+`<button class="btn" onclick="go('final')">Lihat Hasil Akhir 🏆</button></div>`}
+function final(){const t=S.ok+S.no,p=t?Math.round(S.ok/t*100):0;
+ try{const l=JSON.parse(localStorage.getItem('mpa')||'[]');if(!S._sv){l.push({n:S.name,c:S.cls,xp:S.xp});localStorage.setItem('mpa',JSON.stringify(l));S._sv=1}}catch(e){}
+ app.innerHTML=hud()+`<div class="pn" style="text-align:center"><h1>CONGRATULATIONS,<br>PROBABILITY LEGEND!</h1>${head()}</div><div class="pn"><h2>${S.name} — ${S.cls}</h2><p>Total XP: ${S.xp} · Skor: ${S.xp+S.em*2} · 💎 ${S.em}</p><p>Benar: ${S.ok} · Salah: ${S.no} · Ketepatan: ${p}%</p><p>Dunia selesai: ${W.filter((w,i)=>S.done[i]).map(w=>w.n).join(', ')||'-'}${S.boss?', Boss Challenge':''}</p><h3>Achievement</h3>${Object.keys(S.ach).map(k=>`<span class="badge">${ACH[k][1]} ${ACH[k][0]}</span>`).join('')}<h3>Refleksi</h3>${RQ.map((q,i)=>`<p><b>${q}</b><br>${(S.ref[i]||'-').replace(/</g,'&lt;')}</p>`).join('')}<button class="btn" onclick="window.print()">🖨️ Cetak / Simpan PDF</button><button class="btn g" onclick="location.reload()">🔄 Main Lagi</button></div>`}
+intro();
+</script></body></html>
